@@ -7,7 +7,7 @@ This roadmap lists planned enhancements, security hardening, and feature extensi
 ## Phase 1: Security Hardening
 
 - [ ] **Password Hashing**: Integrate BCryptPasswordEncoder to encrypt user passwords prior to saving them in the database.
-- [ ] **Secure JWT Secrets**: Retrieve JWT signing keys dynamically from environment properties (`JWT_SECRET`) instead of hardcoding them.
+- [x] **Secure JWT Secrets**: The signing key comes from `JWT_SECRET`, or is random.
 - [ ] **Token Blacklisting**: Implement a Redis-backed token revocation store to support user logout and session invalidation.
 
 ---

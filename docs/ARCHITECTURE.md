@@ -116,7 +116,7 @@ Rest Endpoints that handle JSON request payloads, process them, and return appro
 * `AuthController`: Coordinates registration (`/register`), role validation, and JWT generation on `/login`.
 * `RouteController` (Admin): Handles route registration, start/end node coordinate editing, user route assignments, and listing all live user records.
 * `DriverController`: Allows drivers to begin trips (`/driver/startTrip`) and post live geographic updates (`/driver/updateLocation`).
-* `StudentController`: Enables students to subscribe to routes, read live coordinates, check route details, and compute Euclidean distance ETA.
+* `StudentController`: Enables students to subscribe to routes, read live coordinates, check route details, and get an arrival estimate.
 
 ### 4. `com.mov.transport.config`
 Configuration files that initialize the filter chain and authentication strategies:
