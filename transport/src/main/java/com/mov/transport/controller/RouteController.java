@@ -11,8 +11,12 @@ import com.mov.transport.repository.RouteRepository;
 import com.mov.transport.repository.StudentRouteRepository;
 import com.mov.transport.repository.UserRepository;
 import com.mov.transport.service.RouteService;
+import com.mov.transport.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +45,10 @@ public class RouteController {
     private RouteService routeService;
 
     @PostMapping("/createRoute")
-    public Route createRoute(@RequestBody Route route) {
+    public Route createRoute(@RequestBody Map<String, String> body, Authentication admin) {
+        Route route = new Route();
+        route.setRouteName(body.get("routeName"));
+        route.setCreatedBy(admin.getName());
         String code = routeService.generateRouteCode();
         route.setRouteCode(code);
         return routeRepository.save(route);
@@ -60,26 +67,29 @@ public class RouteController {
         String email = data.get("email");
         String routeCode = data.get("routeCode");
 
-        User user = userRepository.findByEmail(email);
-        if (user == null) return "User not found";
+        User user = email == null ? null : userRepository.findByEmail(UserService.normalise(email));
+        if (user == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        if (routeCode == null || routeRepository.findByRouteCode(routeCode) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Route not found");
+        }
 
         if (user.getRole().equalsIgnoreCase("STUDENT")) {
-            StudentRoute sr = studentRouteRepository.findByStudentEmail(email);
+            StudentRoute sr = studentRouteRepository.findByStudentEmail(user.getEmail());
             if (sr == null) sr = new StudentRoute();
-            sr.setStudentEmail(email);
+            sr.setStudentEmail(user.getEmail());
             sr.setRouteCode(routeCode);
             studentRouteRepository.save(sr);
             return "Route " + routeCode + " assigned to student " + email;
         } else if (user.getRole().equalsIgnoreCase("DRIVER")) {
-            DriverRoute dr = driverRouteRepository.findByDriverEmail(email);
+            DriverRoute dr = driverRouteRepository.findByDriverEmail(user.getEmail());
             if (dr == null) dr = new DriverRoute();
-            dr.setDriverEmail(email);
+            dr.setDriverEmail(user.getEmail());
             dr.setRouteCode(routeCode);
             driverRouteRepository.save(dr);
             return "Route " + routeCode + " assigned to driver " + email;
         }
 
-        return "Invalid role for assignment";
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only students and drivers can be assigned");
     }
 
     @PutMapping("/updateRoutePosition")
@@ -93,7 +103,9 @@ public class RouteController {
             double eLng = Double.parseDouble(data.get("endLng"));
 
             Route route = routeRepository.findByRouteCode(routeCode);
-            if (route == null) return "Route not found";
+            if (route == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Route not found");
+            for (double latitude : new double[]{sLat, eLat}) requireRange(latitude, 90);
+            for (double longitude : new double[]{sLng, eLng}) requireRange(longitude, 180);
 
             route.setStartLat(sLat);
             route.setStartLng(sLng);
@@ -101,8 +113,14 @@ public class RouteController {
             route.setEndLng(eLng);
             routeRepository.save(route);
             return "Route coordinates updated successfully";
-        } catch (Exception e) {
-            return "Invalid coordinate format: " + e.getMessage();
+        } catch (NumberFormatException | NullPointerException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Coordinates must be numbers");
+        }
+    }
+
+    private static void requireRange(double value, double limit) {
+        if (!(Math.abs(value) <= limit)) { // written this way so NaN is refused too
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Coordinates are out of range");
         }
     }
 }

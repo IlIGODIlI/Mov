@@ -106,7 +106,6 @@
   </div>
 
   <script>
-    // --- LOGIN LOGIC (UNTOUCHED) ---
     async function login() {
       const btn = document.getElementById("login-btn");
       const errorMsg = document.getElementById("error-msg");
@@ -119,7 +118,7 @@
       errorMsg.classList.add("hidden");
 
       try {
-        const response = await fetch("http://localhost:8080/login", {
+        const response = await fetch("/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ role, email, password })
@@ -127,7 +126,7 @@
 
         const result = await response.text();
 
-        if (result.length > 50) {
+        if (response.ok) {
           localStorage.setItem("token", result);
           localStorage.setItem("userRole", role);
 
@@ -135,7 +134,7 @@
           else if (role === "DRIVER") window.location.href = "/driver.html";
           else if (role === "ADMIN") window.location.href = "/admin.html";
         } else {
-          errorMsg.innerText = result;
+          errorMsg.innerText = response.status === 401 ? "Wrong email, password or role." : "Couldn't sign in. Please try again.";
           errorMsg.classList.remove("hidden");
         }
       } catch (err) {

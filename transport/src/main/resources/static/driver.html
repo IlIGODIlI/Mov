@@ -221,11 +221,22 @@
             marker = L.marker([28.6139, 77.2090]).addTo(map);
         }
 
-        function toggleTrip() {
+        const post = (path) => fetch(path, { method: "POST", headers: { "Authorization": "Bearer " + token } });
+
+        async function loadRoute() {
+            const res = await fetch("/driver/myRoute", { headers: { "Authorization": "Bearer " + token } });
+            if (res.status === 401) window.location.href = "/login.html";
+            if (res.ok) document.getElementById("routeInput").value = (await res.json()).routeCode;
+        }
+        loadRoute();
+
+        async function toggleTrip() {
             const routeCode = document.getElementById("routeInput").value.trim().toUpperCase();
             if (!routeCode) return alert("Please enter a route code.");
 
             if (!isTracking) {
+                const started = await post("/driver/startTrip");
+                if (!started.ok) return alert("Couldn't start. Ask an admin to assign you a route.");
                 isTracking = true;
                 document.body.classList.add("driving-active");
                 
@@ -247,6 +258,7 @@
                 isTracking = false;
                 document.body.classList.remove("driving-active");
                 clearTimeout(pollTimer);
+                await post("/driver/endTrip");
                 location.reload();
             }
         }
@@ -288,6 +300,8 @@
                 if (res.ok) {
                     updateLog(`Sent: ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
                     updateHUD(lat, lng);
+                } else {
+                    updateLog(res.status === 403 ? "That isn't your assigned route" : `Not sent (${res.status})`);
                 }
             } catch (err) {
                 updateLog("Sync failed. Retrying...");
@@ -301,7 +315,9 @@
 
         function updateLog(msg) {
             const log = document.getElementById("console-log");
-            log.innerHTML = `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>` + log.innerHTML;
+            const line = document.createElement("div");
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            log.prepend(line);
         }
 
         function logout() { localStorage.clear(); window.location.href = "/login.html"; }

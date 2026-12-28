@@ -97,11 +97,13 @@
                 fetch(`/student/routeDetails/${routeCode}`, { headers: { "Authorization": "Bearer "+token } })
             ]);
 
-            const loc = locRes.ok ? await locRes.json() : null;
-            const eta = etaRes.ok ? await etaRes.text() : null;
+            const locText = locRes.ok ? await locRes.text() : ""; // empty until the bus first reports
+            const loc = locText ? JSON.parse(locText) : null;
+            const eta = etaRes.ok ? await etaRes.json() : {};
             const details = detailsRes.ok ? await detailsRes.json() : {};
 
-            if (eta) document.getElementById("display-eta").innerText = Math.round(eta) + " mins";
+            document.getElementById("display-eta").innerText =
+                eta.minutes != null ? `${eta.minutes} min` : "No live signal";
             document.getElementById("display-driver").innerText = details.driverEmail || "Not Assigned";
             document.getElementById("display-count").innerText = details.studentCount || 0;
 

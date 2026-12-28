@@ -21,4 +21,6 @@ public class BusLocation {
     private double latitude;
 
     private double longitude;
+    private Double speedKmh;
+    private java.time.Instant updatedAt;
 }

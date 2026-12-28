@@ -35,7 +35,7 @@ Before starting, ensure you have the following installed on your machine:
 3. Open the `.env` file and replace the credentials with your local MySQL database configurations if they differ from the defaults:
    - `SPRING_DATASOURCE_URL`: Address of your MySQL server (defaults to `jdbc:mysql://localhost:3306/bus_transport`).
    - `SPRING_DATASOURCE_USERNAME`: Your MySQL username (defaults to `root`).
-   - `SPRING_DATASOURCE_PASSWORD`: Your MySQL password (defaults to `231912`).
+   - `SPRING_DATASOURCE_PASSWORD`: Your MySQL password.
 
 ---
 

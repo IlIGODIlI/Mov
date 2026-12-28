@@ -6,7 +6,7 @@ Thank you for choosing to contribute to the Bus Transport Management System! Bel
 
 ## Code of Conduct
 
-By participating in this project, you agree to abide by our **[Code of Conduct](file:///C:/Users/aryan/Project_Mov_jav/CODE_OF_CONDUCT.md)**. Please report any unacceptable behavior to the project maintainers.
+By participating in this project, you agree to abide by our **[Code of Conduct](CODE_OF_CONDUCT.md)**. Please report any unacceptable behavior to the project maintainers.
 
 ---
 
@@ -18,7 +18,7 @@ By participating in this project, you agree to abide by our **[Code of Conduct](
 - Include steps to reproduce, actual vs. expected behavior, logs, and screenshots if applicable.
 
 ### 2. Suggesting Enhancements
-- Check our development **[Roadmap](file:///C:/Users/aryan/Project_Mov_jav/docs/ROADMAP.md)** to see if the feature is already planned.
+- Check our development **[Roadmap](docs/ROADMAP.md)** to see if the feature is already planned.
 - Open a feature request ticket detailing the use case, mockups or APIs if applicable, and why this extension would benefit the project.
 
 ### 3. Pull Requests (PRs)
