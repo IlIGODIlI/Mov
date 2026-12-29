@@ -180,4 +180,14 @@ class ApiTests {
                     .formatted(route, bad)).andExpect(status().isBadRequest());
         }
     }
+
+    @Test
+    void repeatedWrongPasswordsAreBlocked() throws Exception {
+        String body = "{\"email\":\"%s\",\"password\":\"%s\",\"role\":\"ADMIN\"}";
+        for (int i = 0; i < 10; i++) {
+            post("/login", null, body.formatted("target@example.com", "guess")).andExpect(status().isUnauthorized());
+        }
+        post("/login", null, body.formatted("Target@example.com", "guess")).andExpect(status().isTooManyRequests());
+        post("/login", null, body.formatted("admin@example.com", "admin-password")).andExpect(status().isOk());
+    }
 }

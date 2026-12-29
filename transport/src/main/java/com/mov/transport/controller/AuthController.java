@@ -2,7 +2,9 @@ package com.mov.transport.controller;
 
 import com.mov.transport.config.JwtUtil;
 import com.mov.transport.model.User;
+import com.mov.transport.service.LoginThrottle;
 import com.mov.transport.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -15,7 +17,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 public class AuthController {
@@ -41,10 +45,12 @@ public class AuthController {
 
     private final UserService users;
     private final JwtUtil jwt;
+    private final LoginThrottle throttle;
 
-    public AuthController(UserService users, JwtUtil jwt) {
+    public AuthController(UserService users, JwtUtil jwt, LoginThrottle throttle) {
         this.users = users;
         this.jwt = jwt;
+        this.throttle = throttle;
     }
 
     /** Public sign-up always creates a student. Other roles need an admin. */
@@ -66,11 +72,20 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public String login(@Valid @RequestBody Credentials body) {
-        return users.authenticate(body.email(), body.password())
-                .filter(user -> user.getRole().equalsIgnoreCase(body.role()))
-                .map(user -> jwt.generateToken(user.getEmail(), user.getRole()))
-                // One message for every cause, so it doesn't reveal which emails exist
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email, password or role"));
+    public String login(@Valid @RequestBody Credentials body, HttpServletRequest request) {
+        String address = request.getRemoteAddr();
+        Instant now = Instant.now();
+        if (throttle.blocked(body.email(), address, now)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again in a few minutes");
+        }
+        Optional<User> user = users.authenticate(body.email(), body.password())
+                .filter(found -> found.getRole().equalsIgnoreCase(body.role()));
+        if (user.isEmpty()) {
+            throttle.failed(body.email(), address, now);
+            // One message for every cause, so it doesn't reveal which emails exist
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email, password or role");
+        }
+        throttle.clear(body.email(), address);
+        return jwt.generateToken(user.get().getEmail(), user.get().getRole());
     }
 }
